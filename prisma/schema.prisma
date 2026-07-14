@@ -1,0 +1,98 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  phoneNumber  String?  @unique
+  email        String?  @unique
+  name         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  accounts     Account[]
+  budgets      Budget[]
+  goals        Goal[]
+  subscriptions Subscription[]
+  transactions Transaction[]
+}
+
+model Account {
+  id           String   @id @default(uuid())
+  userId       String
+  name         String   // e.g. "HDFC Bank", "ICICI CC", "Cash"
+  type         String   // "BANK", "CREDIT_CARD", "WALLET", "CASH"
+  balance      Float    @default(0.0)
+  accountNumber String? // e.g. "...4321"
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  userId      String
+  accountId   String
+  date        DateTime @default(now())
+  merchant    String
+  amount      Float
+  type        String   // "DEBIT", "CREDIT"
+  category    String   // "Food & Coffee", "Shopping", "Rent", etc.
+  paymentMode String   // "UPI", "NEFT", "IMPS", "CASH", "CARD"
+  rawSms      String?
+  tags        String?  // comma-separated tags like "Business,Vacation"
+  isRecurring Boolean  @default(false)
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account     Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+}
+
+model Budget {
+  id          String   @id @default(uuid())
+  userId      String
+  category    String   // "Global" or specific categories like "Food", "Shopping"
+  limitAmount Float
+  period      String   // "DAILY", "WEEKLY", "MONTHLY"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Goal {
+  id           String   @id @default(uuid())
+  userId       String
+  name         String   // e.g., "Buy Car", "Europe Trip"
+  targetAmount Float
+  currentAmount Float    @default(0.0)
+  targetDate   DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Subscription {
+  id          String   @id @default(uuid())
+  userId      String
+  name        String   // e.g., "Netflix", "Spotify"
+  amount      Float
+  billingCycle String   // "MONTHLY", "YEARLY"
+  nextBillingDate DateTime
+  isActive    Boolean  @default(true)
+  category    String   @default("Subscriptions")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
